@@ -1,0 +1,6 @@
+
+/satellite_sync_project/data/processed/
+/satellite_sync_project/data/dataset/
+.venv/
+.env
+__pycache__/

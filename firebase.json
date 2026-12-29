@@ -1,0 +1,23 @@
+{
+  "hosting": {
+    "public": "satellite_sync_project",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**",
+      "**/.venv/**",
+      "**/__pycache__/**",
+      "**/data/**",
+      "**/src/**",
+      "**/*.csv",
+      "**/*.py",
+      "**/*.txt"
+    ],
+    "rewrites": [
+      {
+        "source": "/",
+        "destination": "/login.html"
+      }
+    ]
+  }
+}

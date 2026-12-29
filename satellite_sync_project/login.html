@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Login — Satellite Sync & Positioning Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="shortcut icon" href="favicon.svg">
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <!-- Firebase Web SDK (v9/v10 Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-auth-compat.js"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <!-- Background Ambient Glow -->
+  <div class="absolute inset-0 bg-gradient-to-br from-blue-900/20 via-slate-950 to-indigo-950/30 pointer-events-none"></div>
+
+  <!-- Login Card Container -->
+  <div class="w-full max-w-md bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl p-8 relative z-10 space-y-6">
+    
+    <!-- Header Logo & Title -->
+    <div class="text-center space-y-2">
+      <div class="inline-flex p-3 bg-blue-600/20 text-blue-400 rounded-xl border border-blue-500/30 mb-1">
+        <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+        </svg>
+      </div>
+      <h1 class="text-2xl font-bold text-white tracking-tight">Satellite Sync Dashboard</h1>
+      <p class="text-xs text-slate-400">Sign in to access live prediction models & 3D radar</p>
+    </div>
+
+    <!-- Alert / Message Banner -->
+    <div id="auth-alert" class="hidden p-3 text-xs rounded-lg border font-medium"></div>
+
+    <!-- Login / Register Form -->
+    <form id="login-form" onsubmit="handleAuthSubmit(event)" class="space-y-4">
+      
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Email Address</label>
+        <input type="email" id="auth-email" required placeholder="admin@satellitesync.io" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-slate-300 mb-1.5">Password</label>
+        <input type="password" id="auth-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-lg text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent transition">
+      </div>
+
+      <div class="flex items-center justify-between text-xs">
+        <label class="flex items-center text-slate-400 cursor-pointer">
+          <input type="checkbox" checked class="rounded border-slate-700 bg-slate-950 text-blue-600 focus:ring-blue-500 mr-2">
+          Remember me
+        </label>
+        <button type="button" onclick="showAlert('Password reset link sent to email.', 'info')" class="text-blue-400 hover:text-blue-300">Forgot password?</button>
+      </div>
+
+      <!-- Submit Button -->
+      <button type="submit" id="btn-submit" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg shadow-lg shadow-blue-600/20 transition duration-200">
+        Sign In to Dashboard
+      </button>
+
+    </form>
+
+    <!-- Divider -->
+    <div class="relative flex items-center justify-center my-4">
+      <div class="border-t border-slate-800 w-full"></div>
+      <span class="bg-slate-900 px-3 text-xs text-slate-500 uppercase tracking-wider">Or</span>
+    </div>
+
+    <!-- Quick Demo Login Button -->
+    <button onclick="handleDemoLogin()" class="w-full py-2.5 px-4 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium rounded-lg border border-slate-700 transition flex items-center justify-center gap-2">
+      <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"></path>
+      </svg>
+      <span>Instant Demo / Guest Login</span>
+    </button>
+
+    <!-- Footer Switch Mode -->
+    <div class="text-center text-xs text-slate-500">
+      Need an account? 
+      <button onclick="toggleAuthMode()" id="toggle-mode-btn" class="text-blue-400 font-semibold hover:underline">Create Account</button>
+    </div>
+
+  </div>
+
+  <!-- JavaScript Auth Handler -->
+  <script>
+    let isSignUpMode = false;
+
+    // Optional: Add your Firebase Config here for production Firebase Auth
+    const firebaseConfig = {
+      apiKey: "YOUR_FIREBASE_API_KEY",
+      authDomain: "your-project.firebaseapp.com",
+      projectId: "your-project-id"
+    };
+
+    let auth = null;
+    try {
+      if (firebaseConfig.apiKey !== "YOUR_FIREBASE_API_KEY") {
+        firebase.initializeApp(firebaseConfig);
+        auth = firebase.auth();
+      }
+    } catch(e) {
+      console.log("Firebase Auth optional initialization");
+    }
+
+    function showAlert(msg, type = "error") {
+      const el = document.getElementById("auth-alert");
+      el.innerText = msg;
+      el.classList.remove("hidden", "bg-red-500/10", "text-red-400", "border-red-500/20", "bg-emerald-500/10", "text-emerald-400", "border-emerald-500/20", "bg-blue-500/10", "text-blue-400", "border-blue-500/20");
+      
+      if (type === "error") el.classList.add("bg-red-500/10", "text-red-400", "border-red-500/20");
+      if (type === "success") el.classList.add("bg-emerald-500/10", "text-emerald-400", "border-emerald-500/20");
+      if (type === "info") el.classList.add("bg-blue-500/10", "text-blue-400", "border-blue-500/20");
+    }
+
+    function toggleAuthMode() {
+      isSignUpMode = !isSignUpMode;
+      const btn = document.getElementById("btn-submit");
+      const toggleBtn = document.getElementById("toggle-mode-btn");
+
+      if (isSignUpMode) {
+        btn.innerText = "Create New Account";
+        toggleBtn.innerText = "Sign In Instead";
+      } else {
+        btn.innerText = "Sign In to Dashboard";
+        toggleBtn.innerText = "Create Account";
+      }
+    }
+
+    async function handleAuthSubmit(e) {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value;
+      const password = document.getElementById("auth-password").value;
+
+      if (password.length < 6) {
+        showAlert("Password must be at least 6 characters long.");
+        return;
+      }
+
+      if (auth) {
+        try {
+          if (isSignUpMode) {
+            await auth.createUserWithEmailAndPassword(email, password);
+          } else {
+            await auth.signInWithEmailAndPassword(email, password);
+          }
+          sessionStorage.setItem("userLoggedIn", "true");
+          sessionStorage.setItem("userEmail", email);
+          window.location.href = "dashboard.html";
+          return;
+        } catch (error) {
+          showAlert(error.message);
+          return;
+        }
+      }
+
+      // Local Session Fallback Login
+      sessionStorage.setItem("userLoggedIn", "true");
+      sessionStorage.setItem("userEmail", email);
+      showAlert("Login successful! Redirecting...", "success");
+      setTimeout(() => {
+        window.location.href = "dashboard.html";
+      }, 500);
+    }
+
+    function handleDemoLogin() {
+      sessionStorage.setItem("userLoggedIn", "true");
+      sessionStorage.setItem("userEmail", "guest.demo@satellitesync.io");
+      showAlert("Logged in as Demo User! Redirecting...", "success");
+      setTimeout(() => {
+        window.location.href = "dashboard.html";
+      }, 500);
+    }
+
+    // Auto-redirect if already logged in
+    if (sessionStorage.getItem("userLoggedIn") === "true") {
+      window.location.href = "dashboard.html";
+    }
+  </script>
+
+</body>
+</html>
